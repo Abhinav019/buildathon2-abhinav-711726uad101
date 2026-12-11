@@ -13,9 +13,10 @@ from flask import Flask
 
 app = Flask(__name__)
 
-
 # Type the two routes (home and about) from the guide here.
-
+@app.route("/")
+def home():
+    return "Hello All"
 
 if __name__ == "__main__":
     app.run(debug=True, port=8000)

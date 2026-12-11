@@ -1,23 +1,587 @@
-{% extends "base.html" %}
 
-{% block content %}
-  <!-- TODO: your page title and description -->
-  <h1>🚀 My Project</h1>
-  <p>TODO: say in one sentence what your website does.</p>
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Foodie - Food Ordering System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <!-- A form: name="item" is what Flask reads with request.form.get("item") -->
-  <form action="{{ url_for('add') }}" method="post">
-    <input type="text" name="item" placeholder="Type something" required>
-    <button type="submit">Add</button>
-  </form>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
 
-  <!-- Show the list (a Python loop inside HTML) -->
-  <h2>Items ({{ items|length }})</h2>
-  <ul>
-    {% for item in items %}
-      <li>{{ item }}</li>
-    {% else %}
-      <li>Nothing yet. Add something above!</li>
-    {% endfor %}
-  </ul>
-{% endblock %}
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f5f7;
+            color: #263238;
+        }
+
+        header {
+            background: #202b45;
+            color: white;
+            padding: 18px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        header span {
+            color: #ffad42;
+        }
+
+        .hero {
+            background: linear-gradient(120deg, #ff5722, #ff9800);
+            color: white;
+            padding: 35px 20px;
+            text-align: center;
+        }
+
+        .hero h2 {
+            font-size: 30px;
+            margin: 5px;
+        }
+
+        .search-box {
+            display: block;
+            width: 90%;
+            max-width: 550px;
+            margin: 22px auto 0;
+            padding: 14px;
+            border: none;
+            border-radius: 9px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 330px;
+            gap: 22px;
+            padding: 25px;
+            align-items: start;
+        }
+
+        .menu-section {
+            min-width: 0;
+        }
+
+        .section-title {
+            color: #202b45;
+            margin-top: 5px;
+        }
+
+        .categories {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .category-btn {
+            background: white;
+            color: #333;
+            border: 1px solid #ddd;
+            padding: 11px 17px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .category-btn.active,
+        .category-btn:hover {
+            background: #ff5722;
+            color: white;
+            border-color: #ff5722;
+        }
+
+        .food-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+        }
+
+        .food-card {
+            background: white;
+            padding: 18px;
+            text-align: center;
+            border-radius: 13px;
+            box-shadow: 0 3px 10px #ddd;
+            transition: 0.2s;
+        }
+
+        .food-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .food-emoji {
+            font-size: 55px;
+            margin: 10px;
+        }
+
+        .food-card h3 {
+            margin: 10px 0;
+        }
+
+        .food-card p {
+            color: #777;
+            font-size: 13px;
+        }
+
+        .price {
+            color: #ff5722;
+            font-size: 19px;
+            font-weight: bold;
+        }
+
+        .add-btn {
+            background: #ff5722;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 7px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 14px;
+        }
+
+        .add-btn:hover {
+            background: #e64a19;
+        }
+
+        /* ORDERED ITEMS COLUMN */
+
+        .cart-section {
+            background: white;
+            padding: 20px;
+            border-radius: 13px;
+            box-shadow: 0 3px 12px #ddd;
+            position: sticky;
+            top: 15px;
+        }
+
+        .cart-section h2 {
+            margin-top: 0;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 14px;
+        }
+
+        .cart-item {
+            border-bottom: 1px solid #eee;
+            padding: 14px 0;
+        }
+
+        .cart-item h4 {
+            margin: 0 0 8px;
+        }
+
+        .cart-details {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .quantity-form {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .quantity-form input {
+            width: 48px;
+            padding: 6px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        .small-btn {
+            padding: 7px 9px;
+            background: #263b80;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .remove-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 6px 9px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .total {
+            display: flex;
+            justify-content: space-between;
+            font-size: 20px;
+            font-weight: bold;
+            color: #ff5722;
+            margin: 20px 0;
+        }
+
+        .customer-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            margin-bottom: 12px;
+        }
+
+        .checkout-btn {
+            width: 100%;
+            padding: 13px;
+            background: #202b45;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .checkout-btn:hover {
+            background: #344b78;
+        }
+
+        .empty-cart {
+            text-align: center;
+            color: #888;
+            padding: 20px 5px;
+        }
+
+        .flash-message {
+            text-align: center;
+            padding: 12px;
+            background: #e0f5e7;
+            color: #176b34;
+            margin: 15px 25px;
+            border-radius: 8px;
+        }
+
+        .no-results {
+            display: none;
+            padding: 25px;
+            text-align: center;
+            color: #777;
+            background: white;
+            border-radius: 10px;
+        }
+
+        footer {
+            background: #202b45;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        @media(max-width: 850px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .cart-section {
+                position: static;
+                width: 100%;
+            }
+        }
+
+        @media(max-width: 480px) {
+            .layout {
+                padding: 12px;
+            }
+
+            .food-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .food-card {
+                padding: 12px;
+            }
+
+            .food-card h3 {
+                font-size: 16px;
+            }
+
+            header {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🍴 <span>FOODIE</span></h1>
+    <b>Online Food Ordering</b>
+</header>
+
+<div class="hero">
+    <h2>Delicious Food, Delivered Fresh!</h2>
+    <p>Find your favourite food and order now.</p>
+
+    <input
+        type="text"
+        id="searchInput"
+        class="search-box"
+        placeholder="🔍 Search for food..."
+        oninput="filterFoods()"
+    >
+</div>
+
+{% for msg in get_flashed_messages() %}
+<div class="flash-message">{{ msg }}</div>
+{% endfor %}
+
+<div class="layout">
+
+    <!-- LEFT SIDE: FOOD MENU -->
+
+    <section class="menu-section">
+
+        <h2 class="section-title">🍽️ Explore Our Menu</h2>
+
+        <div class="categories">
+
+            <button class="category-btn active"
+                onclick="selectCategory('All', this)">
+                All
+            </button>
+
+            <button class="category-btn"
+                onclick="selectCategory('Breakfast', this)">
+                🍳 Breakfast
+            </button>
+
+            <button class="category-btn"
+                onclick="selectCategory('Lunch', this)">
+                🍛 Lunch
+            </button>
+
+            <button class="category-btn"
+                onclick="selectCategory('Dinner', this)">
+                🍽️ Dinner
+            </button>
+
+            <button class="category-btn"
+                onclick="selectCategory('Snacks', this)">
+                🍟 Snacks
+            </button>
+
+            <button class="category-btn"
+                onclick="selectCategory('Desserts', this)">
+                🍰 Desserts
+            </button>
+
+            <button class="category-btn"
+                onclick="selectCategory('Drinks', this)">
+                🥤 Drinks
+            </button>
+
+        </div>
+
+        <div class="food-container">
+
+            {% for food in foods %}
+
+            <div class="food-card"
+                 data-name="{{ food.name | lower }}"
+                 data-category="{{ food.category }}">
+
+                <div class="food-emoji">
+                    {{ food.emoji }}
+                </div>
+
+                <h3>{{ food.name }}</h3>
+
+                <p>{{ food.category }}</p>
+
+                <div class="price">
+                    ₹{{ food.price }}
+                </div>
+
+                <br>
+
+                <form action="/add/{{ food.id }}" method="POST">
+                    <button class="add-btn" type="submit">
+                        + Add to Order
+                    </button>
+                </form>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="no-results" id="noResults">
+            No food items found. Try another search!
+        </div>
+
+    </section>
+
+
+    <!-- RIGHT SIDE: ORDERED ITEMS -->
+
+    <aside class="cart-section">
+
+        <h2>🛒 Your Orders</h2>
+
+        {% if cart_items %}
+
+            {% for item in cart_items %}
+
+            <div class="cart-item">
+
+                <h4>{{ item.emoji }} {{ item.name }}</h4>
+
+                <div class="cart-details">
+
+                    <span>₹{{ item.subtotal }}</span>
+
+                    <form
+                        class="quantity-form"
+                        action="/update/{{ item.id }}"
+                        method="POST">
+
+                        <input
+                            type="number"
+                            name="quantity"
+                            value="{{ item.quantity }}"
+                            min="0"
+                            max="99"
+                        >
+
+                        <button class="small-btn" type="submit">
+                            Update
+                        </button>
+
+                    </form>
+
+                    <form action="/remove/{{ item.id }}" method="POST">
+                        <button class="remove-btn" type="submit">
+                            ✕
+                        </button>
+                    </form>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+            <div class="total">
+                <span>Total:</span>
+                <span>₹{{ total }}</span>
+            </div>
+
+            <form action="/checkout" method="POST">
+
+                <input
+                    type="text"
+                    name="customer"
+                    class="customer-input"
+                    placeholder="Enter your name"
+                    required
+                >
+
+                <button type="submit" class="checkout-btn">
+                    Place Order
+                </button>
+
+            </form>
+
+            <p style="text-align:center;">
+                <a href="/clear" style="color:red;">
+                    Clear All Items
+                </a>
+            </p>
+
+        {% else %}
+
+            <div class="empty-cart">
+                <div style="font-size:50px;">🛍️</div>
+                <h3>No items ordered yet!</h3>
+                <p>Choose food from the menu to get started.</p>
+            </div>
+
+        {% endif %}
+
+    </aside>
+
+</div>
+
+
+<footer>
+    <h3>FOODIE 🍴</h3>
+    <p>Fresh Food | Best Quality | Happy Customers</p>
+    <p>© 2026 Foodie Online Ordering System</p>
+</footer>
+
+
+<script>
+
+    let selectedCategory = "All";
+
+    function filterFoods() {
+
+        let search = document
+            .getElementById("searchInput")
+            .value.toLowerCase();
+
+        let cards = document.querySelectorAll(".food-card");
+
+        let visibleCount = 0;
+
+        cards.forEach(function(card) {
+
+            let name = card.dataset.name;
+            let category = card.dataset.category;
+
+            let matchesSearch = name.includes(search);
+
+            let matchesCategory =
+                selectedCategory === "All" ||
+                category === selectedCategory;
+
+            if (matchesSearch && matchesCategory) {
+                card.style.display = "block";
+                visibleCount++;
+            } else {
+                card.style.display = "none";
+            }
+
+        });
+
+        document.getElementById("noResults").style.display =
+            visibleCount === 0 ? "block" : "none";
+    }
+
+
+    function selectCategory(category, button) {
+
+        selectedCategory = category;
+
+        document.querySelectorAll(".category-btn")
+            .forEach(function(btn) {
+                btn.classList.remove("active");
+            });
+
+        button.classList.add("active");
+
+        filterFoods();
+    }
+
+</script>
+
+</body>
+</html>
